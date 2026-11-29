@@ -70,6 +70,17 @@ bash scripts/sync-lineage-y2s.sh
 
 The script initializes the official LineageOS `lineage-24.0` manifest, adds the y2s device/kernel dependency manifest, and syncs source. It does not build HyperFest or fetch proprietary binaries.
 
+### Original HyperFest startup animation
+
+Android's boot animation is a standalone `bootanimation.zip` resource, ordinarily installed with the system/product build; it is not normally part of `boot.img`. This project keeps the device-matched LineageOS `boot.img` untouched. Generate a new original animation with:
+
+```sh
+python3 -m pip install -r requirements.txt
+python3 tools/make_bootanimation.py
+```
+
+The output is `out/bootanimation.zip`: an original HyperFest title, animated loading dots, and a plain-text “Powered by Android” caption. It does not use Google's Android 16 boot animation or logo. The archive is an asset only and is not yet integrated into a ROM or tested on hardware.
+
 To inspect the supplied y2s LineageOS ZIP on a machine with Python 3 and pip:
 
 ```sh
