@@ -1,2 +1,95 @@
-# HyperFest
-HyperFest Android ROM project workspace
+# HyperFest (planned)
+
+HyperFest is a planned Android 17 custom ROM for the Exynos 990 Samsung Galaxy S20 and Galaxy Note 20 families. It is intended to use a **LineageOS foundation**, with a clean **Pixel-style interface**, Google apps, and an **iOS-inspired Liquid Glass visual theme**.
+
+This is a project specification, not a public release announcement. There is no HyperFest build or flashable ZIP yet. All features below are goals until verified on real devices.
+
+## Vision
+
+- **ROM base:** LineageOS; exact compatible source tree and branch need to be confirmed
+- **Android target:** Android 17; requires a compatible source branch and successful device bring-up
+- **Interface:** Pixel-inspired launcher and ergonomics with Liquid Glass-inspired translucent panels, cards, and system styling
+- **Google apps:** Full GApps are a goal; package selection and redistribution requirements must be resolved
+- **Package size:** Approximately 1.35 GB target; not measured
+- **Initial scope:** Exynos 990 variants in the Galaxy S20 and Galaxy Note 20 families only
+
+“Pixel-inspired” and “Liquid Glass-inspired” describe design goals only. HyperFest is not an official Google Pixel OS, does not include Pixel-exclusive software by default, and is not affiliated with Apple, Google, or Samsung.
+
+## Intended device targets
+
+Exact model support must be verified before any release:
+
+| Device | Proposed codename | Model numbers |
+| --- | --- | --- |
+| Samsung Galaxy S20 | `x1s` | `SM-G980F`, `SM-G981B` |
+| Samsung Galaxy S20+ | `y2s` | `SM-G985F/B`, `SM-G986B` |
+| Samsung Galaxy S20 Ultra | `z3s` | `SM-G988B` |
+| Samsung Galaxy Note 20 | `c1s` | `SM-N980F`, `SM-N981B` |
+| Samsung Galaxy Note 20 Ultra | `c2s` | `SM-N985F`, `SM-N986B` |
+
+> [!CAUTION]
+> The intended target is Exynos 990 variants only. Do not flash a future build to Snapdragon models, including `SM-G98xU/U1/W/0` or `SM-N98xU/U1/W/0`. An incompatible image can prevent the device from booting or cause serious damage.
+
+## Planned features
+
+These are goals, not confirmed features:
+
+- Pixel-style launcher, Google setup flow, system styling, and dynamic theming
+- Liquid Glass-inspired translucent panels, background blur, and layered visual effects; actual blur depends on framework and device support
+- Google apps and services, if a legally distributable package can be provided
+- Global languages and regions, if supported by the selected base
+- Face unlock and fingerprint
+- Wi-Fi, Bluetooth, mobile data, GPS, audio, and camera
+- TWRP-compatible installation, if supported by the final device configuration
+- Note 20 S Pen support, subject to model-specific implementation and testing
+
+Hardware and software features must be tested on real hardware for each supported model before being advertised as working.
+
+## Current inputs and status
+
+- No LineageOS source tree, device tree, or kernel source is present in the project `sources/` directory.
+- The Downloads copy of `lineage-24.0-20261128-nightly-y2s-signed.zip` is an installable LineageOS ROM package, not Android source code. Its metadata identifies `y2s` and reports Android SDK 37. The ZIP contains `system.new.dat.br`, `product.new.dat.br`, `system_ext.new.dat.br`, and `vendor.new.dat.br` with transfer lists; it does **not** contain `payload.bin`, so the proposed payload extraction workflow does not apply.
+- That installer writes the `super` logical partitions and also writes `boot`, `dtbo`, and `vbmeta`. It cannot be treated as a passive source archive or repacked while assuming those device-critical partitions are untouched.
+- A Codespaces devcontainer and extraction-only helper are included. The helper reconstructs raw `system`, `product`, `system_ext`, and `vendor` images from the ZIP's block-based OTA data. It does not patch images, sign packages, or produce a flashable ROM.
+- The same-named copy on the SD card failed its ZIP CRC check for `vendor.new.dat.br`. Do not use or flash that SD-card copy.
+- The Xiaomi `houji` OTA archive is unrelated to this LineageOS-based project and is not a HyperFest build input.
+- The VS Code Docker extension is installed, but no Docker CLI or reachable Docker Engine/daemon is available in this environment. A compatible source tree, device trees, kernel source, vendor blobs, Android build tools, GApps package, and a verified packaging/signing workflow are still needed.
+
+## Developer setup
+
+Open the repository in a GitHub Codespace to use the included Ubuntu devcontainer. Place a verified copy of the y2s LineageOS ZIP under `sources/`, then extract its logical partition images for analysis:
+
+```sh
+python3 tools/unpack_block_ota.py sources/lineage-24.0-20261128-nightly-y2s-signed.zip
+```
+
+The script only reads the archive and writes extracted images under `work/partitions/`. It refuses non-y2s packages, duplicate ZIP entries, unsupported transfer-list operations, malformed/out-of-range extents, and overwriting existing output. Extraction is not a ROM build; a compatible Android source tree, device-specific changes, validation, and a safe signing/installation design are still required.
+
+## Build and release status
+
+| Item | Status |
+| --- | --- |
+| Project name | HyperFest |
+| Release version | Not released |
+| ROM base | LineageOS; compatible source tree not available |
+| Android version | Android 17 target; not built or verified |
+| Design direction | Pixel-style interface and Liquid Glass-inspired visuals |
+| Package size | Approximately 1.35 GB goal; not measured |
+| Google apps | Full GApps desired; packaging and distribution requirements unresolved |
+| Supported models | Proposed Exynos 990 Galaxy S20/Note 20 variants; not validated |
+| Hardware support | Not tested in a HyperFest build |
+| Recovery support | TWRP compatibility not tested |
+| Download | Not available |
+
+## Installation
+
+There are no installation instructions because no HyperFest package or device-specific install procedure has been built and tested. Do not rename or flash another ROM's ZIP as if it were HyperFest.
+
+Unlocking a Samsung bootloader can permanently trip the Knox e-fuse and disable Knox-dependent features. Research the exact model's supported bootloader and recovery process, and keep a complete backup before installing any future custom ROM.
+
+## Credits
+
+- LineageOS contributors
+- Exynos 990 device maintainers
+- TeamWin (TWRP), if used by the eventual installation process
+- Future HyperFest testers and community

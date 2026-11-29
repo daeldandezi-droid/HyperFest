@@ -1,0 +1,12 @@
+/sources/*
+!/sources/.gitkeep
+/work/
+/out/
+__pycache__/
+*.py[cod]
+*.img
+*.new.dat
+*.new.dat.br
+*.pk8
+*.pem
+*.key
