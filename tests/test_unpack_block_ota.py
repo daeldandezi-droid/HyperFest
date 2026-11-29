@@ -8,6 +8,7 @@ from unittest.mock import patch
 
 from tools.unpack_block_ota import (
     ExtractionError,
+    PythonBrotliReader,
     extract_partition,
     parse_partition_sizes,
     parse_transfer_list,
@@ -101,6 +102,24 @@ class TransferListTests(unittest.TestCase):
             self.assertEqual(path.read_bytes(), expected)
             self.assertEqual(size, len(expected))
             self.assertEqual(digest, hashlib.sha256(expected).hexdigest())
+
+    def test_python_brotli_reader_streams_and_checks_complete_input(self):
+        import brotli
+
+        payload = b"partition data" * 1000
+        encoded = brotli.compress(payload)
+        reader = PythonBrotliReader(io.BytesIO(encoded))
+        self.assertEqual(reader.read(127), payload[:127])
+        self.assertEqual(reader.read(len(payload)), payload[127:])
+        self.assertEqual(reader.read(1), b"")
+
+    def test_python_brotli_reader_rejects_truncated_input(self):
+        import brotli
+
+        encoded = brotli.compress(b"partition data")[:-2]
+        reader = PythonBrotliReader(io.BytesIO(encoded))
+        with self.assertRaisesRegex(ExtractionError, "ended before completion"):
+            reader.read(1024)
 
 
 if __name__ == "__main__":

@@ -50,20 +50,22 @@ Hardware and software features must be tested on real hardware for each supporte
 - No LineageOS source tree, device tree, or kernel source is present in the project `sources/` directory.
 - The Downloads copy of `lineage-24.0-20261128-nightly-y2s-signed.zip` is an installable LineageOS ROM package, not Android source code. Its metadata identifies `y2s` and reports Android SDK 37. The ZIP contains `system.new.dat.br`, `product.new.dat.br`, `system_ext.new.dat.br`, and `vendor.new.dat.br` with transfer lists; it does **not** contain `payload.bin`, so the proposed payload extraction workflow does not apply.
 - That installer writes the `super` logical partitions and also writes `boot`, `dtbo`, and `vbmeta`. It cannot be treated as a passive source archive or repacked while assuming those device-critical partitions are untouched.
-- A Codespaces devcontainer and extraction-only helper are included. The helper reconstructs raw `system`, `product`, `system_ext`, and `vendor` images from the ZIP's block-based OTA data. It does not patch images, sign packages, or produce a flashable ROM.
+- The Downloads ZIP passed its CRC test and has been extracted locally to `work/partitions/` for analysis. Raw image sizes are system 1,197,588,480 bytes; product 2,548,334,592 bytes; system_ext 616,067,072 bytes; vendor 244,903,936 bytes. `system`, `product`, and `system_ext` are ext-family images; `vendor` is EROFS. These remain unmodified LineageOS base partitions, not HyperFest.
+- An extraction-only helper is included. It reconstructs raw `system`, `product`, `system_ext`, and `vendor` images from the ZIP's block-based OTA data. It does not patch images, sign packages, or produce a flashable ROM.
 - The same-named copy on the SD card failed its ZIP CRC check for `vendor.new.dat.br`. Do not use or flash that SD-card copy.
 - The Xiaomi `houji` OTA archive is unrelated to this LineageOS-based project and is not a HyperFest build input.
-- The VS Code Docker extension is installed, but no Docker CLI or reachable Docker Engine/daemon is available in this environment. A compatible source tree, device trees, kernel source, vendor blobs, Android build tools, GApps package, and a verified packaging/signing workflow are still needed.
+- A compatible Android source tree, device trees, kernel source, vendor blobs, Android build tools, GApps package, and a verified packaging/signing workflow are still needed.
 
 ## Developer setup
 
-Open the repository in a GitHub Codespace to use the included Ubuntu devcontainer. Place a verified copy of the y2s LineageOS ZIP under `sources/`, then extract its logical partition images for analysis:
+To extract the supplied y2s LineageOS ZIP on a machine with Python 3 and pip:
 
 ```sh
-python3 tools/unpack_block_ota.py sources/lineage-24.0-20261128-nightly-y2s-signed.zip
+python3 -m pip install -r requirements.txt
+python3 tools/unpack_block_ota.py ~/Downloads/lineage-24.0-20261128-nightly-y2s-signed.zip
 ```
 
-The script only reads the archive and writes extracted images under `work/partitions/`. It refuses non-y2s packages, duplicate ZIP entries, unsupported transfer-list operations, malformed/out-of-range extents, and overwriting existing output. Extraction is not a ROM build; a compatible Android source tree, device-specific changes, validation, and a safe signing/installation design are still required.
+The script only reads the archive and writes extracted images under `work/partitions/`. It refuses non-y2s packages, duplicate ZIP entries, unsupported transfer-list operations, malformed/out-of-range extents, insufficient disk space, and overwriting existing output. Extraction is not a ROM build; a compatible Android source tree, device-specific changes, validation, and a safe signing/installation design are still required.
 
 ## Build and release status
 

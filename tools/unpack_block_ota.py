@@ -165,6 +165,39 @@ def _feed_brotli(source: BinaryIO, destination: BinaryIO, errors: list[Exception
         destination.close()
 
 
+class PythonBrotliReader:
+    def __init__(self, source: BinaryIO) -> None:
+        try:
+            import brotli
+        except ImportError as exc:
+            raise ExtractionError(
+                "install the Brotli CLI or Python dependency from requirements.txt"
+            ) from exc
+        self._source = source
+        self._decoder = brotli.Decompressor()
+        self._buffer = bytearray()
+        self._offset = 0
+        self._finished = False
+
+    def read(self, size: int = -1) -> bytes:
+        if size < 0:
+            raise ValueError("unbounded reads are not supported")
+        while len(self._buffer) - self._offset < size and not self._finished:
+            compressed = self._source.read(CHUNK_SIZE)
+            if compressed:
+                self._buffer.extend(self._decoder.process(compressed))
+            else:
+                self._finished = True
+                if not self._decoder.is_finished():
+                    raise ExtractionError("Brotli stream ended before completion")
+        result = bytes(self._buffer[self._offset : self._offset + size])
+        self._offset += len(result)
+        if self._offset == len(self._buffer):
+            self._buffer.clear()
+            self._offset = 0
+        return result
+
+
 def extract_partition(
     archive: zipfile.ZipFile,
     entries: dict[str, zipfile.ZipInfo],
@@ -213,41 +246,44 @@ def extract_partition(
                         stdout=subprocess.PIPE,
                         stderr=subprocess.PIPE,
                     )
-                except FileNotFoundError as exc:
-                    raise ExtractionError(
-                        "brotli command is required; install the brotli package"
-                    ) from exc
-                if process.stdin is None or process.stdout is None:
-                    raise ExtractionError("failed to start brotli streaming pipes")
-                feed_errors: list[Exception] = []
-                feeder = threading.Thread(
-                    target=_feed_brotli,
-                    args=(compressed, process.stdin, feed_errors),
-                    daemon=True,
-                )
-                feeder.start()
+                except FileNotFoundError:
+                    decoded = PythonBrotliReader(compressed)
+                    feed_errors = []
+                else:
+                    if process.stdin is None or process.stdout is None:
+                        raise ExtractionError("failed to start brotli streaming pipes")
+                    feed_errors = []
+                    feeder = threading.Thread(
+                        target=_feed_brotli,
+                        args=(compressed, process.stdin, feed_errors),
+                        daemon=True,
+                    )
+                    feeder.start()
+                    decoded = process.stdout
                 for operation in transfer.operations:
                     if operation.name != "new":
                         continue
                     for start, end in operation.ranges:
                         destination.seek(start * BLOCK_SIZE)
                         _copy_exact(
-                            process.stdout,
+                            decoded,
                             destination,
                             (end - start) * BLOCK_SIZE,
                         )
 
-                if process.stdout.read(1):
+                if decoded.read(1):
                     raise ExtractionError("partition data has unexpected trailing bytes")
-                feeder.join()
-                stderr = process.stderr.read() if process.stderr is not None else b""
-                return_code = process.wait()
-                if feed_errors:
-                    raise ExtractionError(f"failed reading OTA ZIP entry: {feed_errors[0]}")
-                if return_code:
-                    raise ExtractionError(
-                        "brotli failed: " + stderr.decode("utf-8", errors="replace").strip()
-                    )
+                if process is not None:
+                    if feeder is not None:
+                        feeder.join()
+                    stderr = process.stderr.read() if process.stderr is not None else b""
+                    return_code = process.wait()
+                    if feed_errors:
+                        raise ExtractionError(f"failed reading OTA ZIP entry: {feed_errors[0]}")
+                    if return_code:
+                        raise ExtractionError(
+                            "brotli failed: " + stderr.decode("utf-8", errors="replace").strip()
+                        )
                 destination.flush()
                 os.fsync(destination.fileno())
                 destination.seek(0)
