@@ -9,7 +9,7 @@ This is a project specification, not a public release announcement. There is no 
 - **ROM base:** LineageOS; exact compatible source tree and branch need to be confirmed
 - **Android target:** Android 17; requires a compatible source branch and successful device bring-up
 - **Interface:** Pixel-inspired launcher and ergonomics with Liquid Glass-inspired translucent panels, cards, and system styling
-- **Google apps:** Full GApps are a goal; package selection and redistribution requirements must be resolved
+- **Google apps:** A local NikGapps Full Android 17 ARM64 recovery package is available as a candidate add-on; it is not integrated into the product or redistributed here
 - **Package size:** Approximately 1.35 GB target; not measured
 - **Initial scope:** Exynos 990 variants in the Galaxy S20 and Galaxy Note 20 families only
 
@@ -36,7 +36,7 @@ These are goals, not confirmed features:
 
 - Pixel-style launcher, Google setup flow, system styling, and dynamic theming
 - Liquid Glass-inspired translucent panels, background blur, and layered visual effects; actual blur depends on framework and device support
-- Google apps and services, if a legally distributable package can be provided
+- Google apps and services via a compatible recovery add-on; the selected package's licensing and redistribution terms still apply
 - Global languages and regions, if supported by the selected base
 - Face unlock and fingerprint
 - Wi-Fi, Bluetooth, mobile data, GPS, audio, and camera
@@ -55,8 +55,9 @@ Hardware and software features must be tested on real hardware for each supporte
 - The same-named copy on the SD card failed its ZIP CRC check for `vendor.new.dat.br`. Do not use or flash that SD-card copy.
 - The Xiaomi `houji` OTA archive is unrelated to this LineageOS-based project and is not a HyperFest build input.
 - Official LineageOS `lineage-24.0` y2s, universal9830 common, kernel, and hardware dependencies are recorded in `manifests/y2s-lineage-24.xml`. The Android source tree has not yet been synced.
+- `NikGapps-full-arm64-17-20261119-signed.zip` is present locally. Its embedded manifest identifies Android 17 and `arm64-v8a`; its installer says it cannot be flashed as a Magisk module and must be run from recovery. It is an optional post-ROM recovery add-on, not a build-time input. Do not commit or redistribute its proprietary payload.
 - Proprietary vendor blobs must be extracted with the device trees' official `extract-files.py` scripts from a matching y2s device or compatible firmware. Do not commit proprietary blobs to this public repository.
-- A compatible Android source tree, Android build tools, GApps package, Liquid Glass/Pixel-style implementation, and a verified packaging/signing workflow are still needed.
+- A compatible Android source tree, Android build tools, Pixel-style UI/GApps product integration, Liquid Glass/SystemUI implementation, and a verified packaging/signing workflow are still needed.
 
 ## Developer setup
 
@@ -93,7 +94,9 @@ source build/envsetup.sh
 lunch hyperfest_y2s-userdebug
 ```
 
-Then build using the LineageOS build instructions. This initial product target adds branded product identity, startup animation, and basic app activity open/close transitions; Pixel-style UI, GApps integration, SystemUI interaction animations, complete device validation, and release signing are not implemented. Do not treat build output as flash-ready until those steps and device-specific tests are complete.
+Then build using the LineageOS build instructions. This initial product target adds branded product identity, startup animation, and basic app activity open/close transitions; Pixel-style UI, built-in GApps integration, SystemUI interaction animations, complete device validation, and release signing are not implemented. Do not treat build output as flash-ready until those steps and device-specific tests are complete.
+
+The local NikGapps package is designed for recovery installation, not inclusion in the Android product makefile. If a compatible HyperFest ROM is eventually built and validated, install the ROM first and then flash the matching NikGapps package in recovery before the first system boot, following NikGapps' own instructions. Do not flash the add-on by itself or against an unrelated ROM. There is currently no HyperFest ROM to install it onto.
 
 To inspect the supplied y2s LineageOS ZIP on a machine with Python 3 and pip:
 
@@ -114,7 +117,7 @@ The extractor only reads the archive and writes images under `work/partitions/`.
 | Android version | Android 17 target; not built or verified |
 | Design direction | Pixel-style interface and Liquid Glass-inspired visuals |
 | Package size | Approximately 1.35 GB goal; not measured |
-| Google apps | Full GApps desired; packaging and distribution requirements unresolved |
+| Google apps | Local Android 17 ARM64 NikGapps recovery add-on identified; not integrated or tested |
 | Supported models | Proposed Exynos 990 Galaxy S20/Note 20 variants; not validated |
 | Hardware support | Not tested in a HyperFest build |
 | Recovery support | TWRP compatibility not tested |
@@ -122,7 +125,7 @@ The extractor only reads the archive and writes images under `work/partitions/`.
 
 ## Installation
 
-There are no installation instructions because no HyperFest package or device-specific install procedure has been built and tested. Do not rename or flash another ROM's ZIP as if it were HyperFest.
+There is no HyperFest installation package because no ROM or device-specific install procedure has been built and tested. Do not rename or flash another ROM's ZIP as if it were HyperFest. The local NikGapps ZIP is an add-on only and cannot substitute for the ROM.
 
 Unlocking a Samsung bootloader can permanently trip the Knox e-fuse and disable Knox-dependent features. Research the exact model's supported bootloader and recovery process, and keep a complete backup before installing any future custom ROM.
 
