@@ -81,6 +81,10 @@ python3 tools/make_bootanimation.py
 
 The output is `out/bootanimation.zip`: an original HyperFest title, animated loading dots, and a plain-text “Powered by Android” caption. It does not use Google's Android 16 boot animation or logo. The committed copy at `assets/bootanimation.zip` is wired into the y2s build product by the source integration script.
 
+### App open/close motion
+
+The y2s product includes original framework resource overlays for standard Android activity launch and exit animations. They use a short center-scale and fade with custom easing to give app transitions a smooth, glass-like feel. These are original HyperFest animations, not copied iOS artwork or assets. Android apps can request their own transitions, and this resource overlay does not replace SystemUI animations for notifications, Quick Settings, lock screen, or gesture navigation; those require separate SystemUI/framework implementation and device testing.
+
 After a successful source sync and extraction of matching proprietary blobs, enter the Android source tree and select the product:
 
 ```sh
@@ -89,7 +93,7 @@ source build/envsetup.sh
 lunch hyperfest_y2s-userdebug
 ```
 
-Then build using the LineageOS build instructions. This product target currently adds the branded product identity and startup animation only; Pixel-style UI, GApps integration, complete device validation, and release signing are not implemented. Do not treat build output as flash-ready until those steps and device-specific tests are complete.
+Then build using the LineageOS build instructions. This initial product target adds branded product identity, startup animation, and basic app activity open/close transitions; Pixel-style UI, GApps integration, SystemUI interaction animations, complete device validation, and release signing are not implemented. Do not treat build output as flash-ready until those steps and device-specific tests are complete.
 
 To inspect the supplied y2s LineageOS ZIP on a machine with Python 3 and pip:
 
