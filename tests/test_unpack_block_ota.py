@@ -1,7 +1,14 @@
+import hashlib
+import io
+import tempfile
 import unittest
+import zipfile
+from pathlib import Path
+from unittest.mock import patch
 
 from tools.unpack_block_ota import (
     ExtractionError,
+    extract_partition,
     parse_partition_sizes,
     parse_transfer_list,
     validate_partition_extents,
@@ -54,6 +61,46 @@ class TransferListTests(unittest.TestCase):
     def test_rejects_unaligned_dynamic_partition_size(self):
         with self.assertRaisesRegex(ExtractionError, "block-aligned"):
             parse_partition_sizes("resize system 4100\n")
+
+    def test_extract_partition_writes_only_new_extents_and_hashes_image(self):
+        decoded = b"A" * 4096 + b"B" * 4096
+        class FakeProcess:
+            def __init__(self):
+                self.stdin = io.BytesIO()
+                self.stdout = io.BytesIO(decoded)
+                self.stderr = io.BytesIO()
+
+            def poll(self):
+                return 0
+
+            def wait(self):
+                return 0
+
+            def terminate(self):
+                return None
+
+        with tempfile.TemporaryDirectory() as temp_dir:
+            output_dir = Path(temp_dir)
+            archive_path = output_dir / "input.zip"
+            with zipfile.ZipFile(archive_path, "w") as archive:
+                archive.writestr("system.transfer.list", "4\n1\n0\n0\nnew 2,0,1\nnew 2,2,3\n")
+                archive.writestr("system.new.dat.br", b"compressed test bytes")
+
+            with zipfile.ZipFile(archive_path) as archive:
+                entries = {item.filename: item for item in archive.infolist()}
+                with patch("tools.unpack_block_ota.subprocess.Popen", return_value=FakeProcess()):
+                    path, digest, size = extract_partition(
+                        archive,
+                        entries,
+                        "system",
+                        partition_bytes=4 * 4096,
+                        output_dir=output_dir,
+                    )
+
+            expected = b"A" * 4096 + b"\0" * 4096 + b"B" * 4096 + b"\0" * 4096
+            self.assertEqual(path.read_bytes(), expected)
+            self.assertEqual(size, len(expected))
+            self.assertEqual(digest, hashlib.sha256(expected).hexdigest())
 
 
 if __name__ == "__main__":

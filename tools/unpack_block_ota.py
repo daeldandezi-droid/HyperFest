@@ -180,6 +180,20 @@ def extract_partition(
     transfer_contents = archive.read(entries[transfer_name]).decode("ascii")
     transfer = parse_transfer_list(transfer_contents)
     validate_partition_extents(transfer, partition_bytes)
+    required_bytes = sum(
+        (end - start) * BLOCK_SIZE
+        for operation in transfer.operations
+        if operation.name == "new"
+        for start, end in operation.ranges
+    )
+    if entries[data_name].file_size > partition_bytes or required_bytes > partition_bytes:
+        raise ExtractionError(f"{partition} OTA data exceeds its declared partition size")
+    free_bytes = shutil.disk_usage(output_dir).free
+    if partition_bytes > free_bytes:
+        raise ExtractionError(
+            f"not enough free space to extract {partition}: "
+            f"need {partition_bytes} bytes, have {free_bytes}"
+        )
     final_path = output_dir / f"{partition}.img"
     partial_path = output_dir / f".{partition}.img.partial"
     if final_path.exists() or partial_path.exists():
@@ -189,7 +203,7 @@ def extract_partition(
     process = None
     feeder = None
     try:
-        with partial_path.open("xb") as destination:
+        with partial_path.open("x+b") as destination:
             destination.truncate(partition_bytes)
             with archive.open(entries[data_name]) as compressed:
                 try:
