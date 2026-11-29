@@ -2,6 +2,7 @@
 !/sources/.gitkeep
 /work/
 /out/
+/android-source/
 __pycache__/
 *.py[cod]
 *.img

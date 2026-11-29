@@ -54,18 +54,30 @@ Hardware and software features must be tested on real hardware for each supporte
 - An extraction-only helper is included. It reconstructs raw `system`, `product`, `system_ext`, and `vendor` images from the ZIP's block-based OTA data. It does not patch images, sign packages, or produce a flashable ROM.
 - The same-named copy on the SD card failed its ZIP CRC check for `vendor.new.dat.br`. Do not use or flash that SD-card copy.
 - The Xiaomi `houji` OTA archive is unrelated to this LineageOS-based project and is not a HyperFest build input.
-- A compatible Android source tree, device trees, kernel source, vendor blobs, Android build tools, GApps package, and a verified packaging/signing workflow are still needed.
+- Official LineageOS `lineage-24.0` y2s, universal9830 common, kernel, and hardware dependencies are recorded in `manifests/y2s-lineage-24.xml`. The Android source tree has not yet been synced.
+- Proprietary vendor blobs must be extracted with the device trees' official `extract-files.py` scripts from a matching y2s device or compatible firmware. Do not commit proprietary blobs to this public repository.
+- A compatible Android source tree, Android build tools, GApps package, Liquid Glass/Pixel-style implementation, and a verified packaging/signing workflow are still needed.
 
 ## Developer setup
 
-To extract the supplied y2s LineageOS ZIP on a machine with Python 3 and pip:
+The official LineageOS source sync is resource-intensive. Run it on Linux with at least 8 CPUs, 32 GiB available memory, and 500 GiB free disk; the supplied 2-core/8-GiB/32-GiB Codespace is intentionally rejected by the setup script.
+
+Install Google's `repo` launcher and Git, clone this project, then run:
+
+```sh
+bash scripts/sync-lineage-y2s.sh
+```
+
+The script initializes the official LineageOS `lineage-24.0` manifest, adds the y2s device/kernel dependency manifest, and syncs source. It does not build HyperFest or fetch proprietary binaries.
+
+To inspect the supplied y2s LineageOS ZIP on a machine with Python 3 and pip:
 
 ```sh
 python3 -m pip install -r requirements.txt
 python3 tools/unpack_block_ota.py ~/Downloads/lineage-24.0-20261128-nightly-y2s-signed.zip
 ```
 
-The script only reads the archive and writes extracted images under `work/partitions/`. It refuses non-y2s packages, duplicate ZIP entries, unsupported transfer-list operations, malformed/out-of-range extents, insufficient disk space, and overwriting existing output. Extraction is not a ROM build; a compatible Android source tree, device-specific changes, validation, and a safe signing/installation design are still required.
+The extractor only reads the archive and writes images under `work/partitions/`. It refuses non-y2s packages, duplicate ZIP entries, unsupported transfer-list operations, malformed/out-of-range extents, insufficient disk space, and overwriting existing output. Extraction is not a ROM build; a compatible source tree, matching proprietary blobs, device-specific changes, validation, and a safe signing/installation design are still required.
 
 ## Build and release status
 
