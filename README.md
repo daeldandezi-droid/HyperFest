@@ -68,7 +68,7 @@ Install Google's `repo` launcher and Git, clone this project, then run:
 bash scripts/sync-lineage-y2s.sh
 ```
 
-The script initializes the official LineageOS `lineage-24.0` manifest, adds the y2s device/kernel dependency manifest, and syncs source. It does not build HyperFest or fetch proprietary binaries.
+The script initializes the official LineageOS `lineage-24.0` manifest, adds the y2s device/kernel dependency manifest, syncs source, and adds a `hyperfest_y2s-userdebug` product target with the HyperFest boot animation. It does not build the ROM or fetch proprietary binaries.
 
 ### Original HyperFest startup animation
 
@@ -79,7 +79,17 @@ python3 -m pip install -r requirements.txt
 python3 tools/make_bootanimation.py
 ```
 
-The output is `out/bootanimation.zip`: an original HyperFest title, animated loading dots, and a plain-text “Powered by Android” caption. It does not use Google's Android 16 boot animation or logo. The archive is an asset only and is not yet integrated into a ROM or tested on hardware.
+The output is `out/bootanimation.zip`: an original HyperFest title, animated loading dots, and a plain-text “Powered by Android” caption. It does not use Google's Android 16 boot animation or logo. The committed copy at `assets/bootanimation.zip` is wired into the y2s build product by the source integration script.
+
+After a successful source sync and extraction of matching proprietary blobs, enter the Android source tree and select the product:
+
+```sh
+cd "$HOME/android/lineage-y2s"
+source build/envsetup.sh
+lunch hyperfest_y2s-userdebug
+```
+
+Then build using the LineageOS build instructions. This product target currently adds the branded product identity and startup animation only; Pixel-style UI, GApps integration, complete device validation, and release signing are not implemented. Do not treat build output as flash-ready until those steps and device-specific tests are complete.
 
 To inspect the supplied y2s LineageOS ZIP on a machine with Python 3 and pip:
 

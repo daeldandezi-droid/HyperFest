@@ -50,6 +50,7 @@ install -m 0644 "$PROJECT_ROOT/manifests/y2s-lineage-24.xml" \
     .repo/local_manifests/y2s.xml
 
 repo sync -c --no-clone-bundle --no-tags -j"$cpus"
+python3 "$PROJECT_ROOT/tools/integrate_hyperfest_y2s.py" "$ROOT"
 
 printf '\nSource sync complete at %s\n' "$ROOT"
-printf 'This sync is source only. Extract proprietary blobs from a matching y2s device/base before building.\n'
+printf 'HyperFest product target is prepared. Extract proprietary blobs from a matching y2s device/base before building.\n'
